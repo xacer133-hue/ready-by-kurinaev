@@ -1,0 +1,244 @@
+package dev.dimasik.client.system;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Map.Entry;
+import org.lwjgl.glfw.GLFW;
+
+public class KeyNameMapper {
+   public static final Map<String, Integer> map = new HashMap<>();
+   public static final Map<Integer, String> map2 = new HashMap<>();
+   private static final String TEXT_1 = "A";
+   private static final String B = "B";
+   private static final String C = "C";
+   private static final String D = "D";
+   private static final String E = "E";
+   private static final String F = "F";
+   private static final String G = "G";
+   private static final String H = "H";
+   private static final String I = "I";
+   private static final String J = "J";
+   private static final String K = "K";
+   private static final String L = "L";
+   private static final String M = "M";
+   private static final String N = "N";
+   private static final String O = "O";
+   private static final String P = "P";
+   private static final String Q = "Q";
+   private static final String R = "R";
+   private static final String S = "S";
+   private static final String T = "T";
+   private static final String U = "U";
+   private static final String V = "V";
+   private static final String W = "W";
+   private static final String X = "X";
+   private static final String Y = "Y";
+   private static final String Z = "Z";
+   private static final String TEXT_2 = "0";
+   private static final String TEXT_3 = "1";
+   private static final String TEXT_4 = "2";
+   private static final String TEXT_5 = "3";
+   private static final String TEXT_6 = "4";
+   private static final String TEXT_7 = "5";
+   private static final String TEXT_8 = "6";
+   private static final String TEXT_9 = "7";
+   private static final String TEXT_10 = "8";
+   private static final String TEXT_11 = "9";
+   private static final String F1 = "F1";
+   private static final String F2 = "F2";
+   private static final String F3 = "F3";
+   private static final String F4 = "F4";
+   private static final String F5 = "F5";
+   private static final String F6 = "F6";
+   private static final String F7 = "F7";
+   private static final String F8 = "F8";
+   private static final String F9 = "F9";
+   private static final String F10 = "F10";
+   private static final String F11 = "F11";
+   private static final String F12 = "F12";
+   private static final String NUMPAD1 = "NUMPAD1";
+   private static final String NUMPAD2 = "NUMPAD2";
+   private static final String NUMPAD3 = "NUMPAD3";
+   private static final String NUMPAD4 = "NUMPAD4";
+   private static final String NUMPAD5 = "NUMPAD5";
+   private static final String NUMPAD6 = "NUMPAD6";
+   private static final String NUMPAD7 = "NUMPAD7";
+   private static final String NUMPAD8 = "NUMPAD8";
+   private static final String NUMPAD9 = "NUMPAD9";
+   private static final String SPACE = "SPACE";
+   private static final String ENTER = "ENTER";
+   private static final String ESCAPE = "ESCAPE";
+   private static final String HOME = "HOME";
+   private static final String INSERT = "INSERT";
+   private static final String DELETE = "DELETE";
+   private static final String END = "END";
+   private static final String PAGEUP = "PAGEUP";
+   private static final String PAGEDOWN = "PAGEDOWN";
+   private static final String RIGHT = "RIGHT";
+   private static final String LEFT = "LEFT";
+   private static final String DOWN = "DOWN";
+   private static final String UP = "UP";
+   private static final String RIGHT_SHIFT = "RIGHT_SHIFT";
+   private static final String LEFT_SHIFT = "LEFT_SHIFT";
+   private static final String RIGHT_CONTROL = "RIGHT_CONTROL";
+   private static final String LEFT_CONTROL = "LEFT_CONTROL";
+   private static final String RIGHT_ALT = "RIGHT_ALT";
+   private static final String LEFT_ALT = "LEFT_ALT";
+   private static final String RIGHT_SUPER = "RIGHT_SUPER";
+   private static final String LEFT_SUPER = "LEFT_SUPER";
+   private static final String MENU = "MENU";
+   private static final String CAPS_LOCK = "CAPS_LOCK";
+   private static final String NUM_LOCK = "NUM_LOCK";
+   private static final String SCROLL_LOCK = "SCROLL_LOCK";
+   private static final String KP_DECIMAL = "KP_DECIMAL";
+   private static final String KP_DIVIDE = "KP_DIVIDE";
+   private static final String KP_MULTIPLY = "KP_MULTIPLY";
+   private static final String KP_SUBTRACT = "KP_SUBTRACT";
+   private static final String KP_PLUS = "KP_PLUS";
+   private static final String KP_ENTER = "KP_ENTER";
+   private static final String KP_EQUAL = "KP_EQUAL";
+   private static final String APOSTROPHE = "APOSTROPHE";
+   private static final String SLASH = "SLASH";
+   private static final String TEXT_12 = "-";
+   private static final String TEXT_13 = "+";
+   private static final String BACK = "BACK";
+   private static final String BACKSLASH = "BACKSLASH";
+   private static final String TEXT_14 = ".";
+   private static final String COMMA = "COMMA";
+   private static final String PAUSE = "PAUSE";
+   private static final String M1 = "M1";
+   private static final String M2 = "M2";
+   private static final String M3 = "M3";
+   private static final String M4 = "M4";
+   private static final String M5 = "M5";
+   private static final String GRAVE = "GRAVE";
+
+   private static void buildReverseMap() {
+      for (Entry var1 : map.entrySet()) {
+         map2.put((Integer)var1.getValue(), (String)var1.getKey());
+      }
+   }
+
+   private static void initKeyMap() {
+      map.put(TEXT_1, 65);
+      map.put(B, 66);
+      map.put(C, 67);
+      map.put(D, 68);
+      map.put(E, 69);
+      map.put(F, 70);
+      map.put(G, 71);
+      map.put(H, 72);
+      map.put(I, 73);
+      map.put(J, 74);
+      map.put(K, 75);
+      map.put(L, 76);
+      map.put(M, 77);
+      map.put(N, 78);
+      map.put(O, 79);
+      map.put(P, 80);
+      map.put(Q, 81);
+      map.put(R, 82);
+      map.put(S, 83);
+      map.put(T, 84);
+      map.put(U, 85);
+      map.put(V, 86);
+      map.put(W, 87);
+      map.put(X, 88);
+      map.put(Y, 89);
+      map.put(Z, 90);
+      map.put(TEXT_2, 48);
+      map.put(TEXT_3, 49);
+      map.put(TEXT_4, 50);
+      map.put(TEXT_5, 51);
+      map.put(TEXT_6, 52);
+      map.put(TEXT_7, 53);
+      map.put(TEXT_8, 54);
+      map.put(TEXT_9, 55);
+      map.put(TEXT_10, 56);
+      map.put(TEXT_11, 57);
+      map.put(F1, 290);
+      map.put(F2, 291);
+      map.put(F3, 292);
+      map.put(F4, 293);
+      map.put(F5, 294);
+      map.put(F6, 295);
+      map.put(F7, 296);
+      map.put(F8, 297);
+      map.put(F9, 298);
+      map.put(F10, 299);
+      map.put(F11, 300);
+      map.put(F12, 301);
+      map.put(NUMPAD1, 321);
+      map.put(NUMPAD2, 322);
+      map.put(NUMPAD3, 323);
+      map.put(NUMPAD4, 324);
+      map.put(NUMPAD5, 325);
+      map.put(NUMPAD6, 326);
+      map.put(NUMPAD7, 327);
+      map.put(NUMPAD8, 328);
+      map.put(NUMPAD9, 329);
+      map.put(SPACE, 32);
+      map.put(ENTER, 257);
+      map.put(ESCAPE, 256);
+      map.put(HOME, 268);
+      map.put(INSERT, 260);
+      map.put(DELETE, 261);
+      map.put(END, 269);
+      map.put(PAGEUP, 266);
+      map.put(PAGEDOWN, 267);
+      map.put(RIGHT, 262);
+      map.put(LEFT, 263);
+      map.put(DOWN, 264);
+      map.put(UP, 265);
+      map.put(RIGHT_SHIFT, 344);
+      map.put(LEFT_SHIFT, 340);
+      map.put(RIGHT_CONTROL, 345);
+      map.put(LEFT_CONTROL, 341);
+      map.put(RIGHT_ALT, 346);
+      map.put(LEFT_ALT, 342);
+      map.put(RIGHT_SUPER, 347);
+      map.put(LEFT_SUPER, 343);
+      map.put(MENU, 348);
+      map.put(CAPS_LOCK, 280);
+      map.put(NUM_LOCK, 282);
+      map.put(SCROLL_LOCK, 281);
+      map.put(KP_DECIMAL, 330);
+      map.put(KP_DIVIDE, 331);
+      map.put(KP_MULTIPLY, 332);
+      map.put(KP_SUBTRACT, 333);
+      map.put(KP_PLUS, 334);
+      map.put(KP_ENTER, 335);
+      map.put(KP_EQUAL, 336);
+      map.put(APOSTROPHE, 39);
+      map.put(SLASH, 47);
+      map.put(TEXT_12, 45);
+      map.put(TEXT_13, 61);
+      map.put(BACK, 259);
+      map.put(BACKSLASH, 92);
+      map.put(TEXT_14, 46);
+      map.put(COMMA, 44);
+      map.put(PAUSE, 284);
+      map.put(M1, 0);
+      map.put(M2, 1);
+      map.put(M3, 2);
+      map.put(M4, 3);
+      map.put(M5, 4);
+      map.put(GRAVE, 96);
+   }
+
+   public static int findKeyCode(String var0) {
+      for (int var1 = 30; var1 < 348; var1++) {
+         String var2 = GLFW.glfwGetKeyName(var1, -1);
+         if (var2 != null && var2.equalsIgnoreCase(var0)) {
+            return var1;
+         }
+      }
+
+      return -1;
+   }
+
+   static {
+      initKeyMap();
+      buildReverseMap();
+   }
+}

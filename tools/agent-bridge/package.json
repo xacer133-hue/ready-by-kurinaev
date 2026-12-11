@@ -1,0 +1,15 @@
+{
+  "name": "ready-agent-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local file/git/build bridge so a remote AI (Retool) can read and modify this repository.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "tunnel": "powershell -ExecutionPolicy Bypass -File ./tunnel.ps1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,25 @@
+* text=auto eol=lf
+
+# Java / gradle / config
+*.java   text eol=lf diff=java
+*.gradle text eol=lf
+*.properties text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+*.yml    text eol=lf
+*.txt    text eol=lf
+*.accesswidener text eol=lf
+*.fsh    text eol=lf
+*.vsh    text eol=lf
+*.glsl   text eol=lf
+*.pem    text eol=lf
+
+# binaries — never attempt text diff or line-ending conversion
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ogg  binary
+*.wav  binary
+*.mp3  binary
+*.onnx binary
+*.jar  binary

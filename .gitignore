@@ -1,0 +1,39 @@
+# ---- Gradle / build output ----
+.gradle/
+build/
+out/
+bin/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- Local dev client (runClient) ----
+run/
+logs/
+crash-reports/
+hs_err_pid*
+replay_pid*
+
+# ---- IDE ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+nbproject/private/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- agent bridge: never commit the token, logs, backups or downloaded binaries ----
+tools/agent-bridge/.state/
+tools/agent-bridge/config.json
+tools/agent-bridge/bin/
+
+# ---- secrets ----
+*.token
+.env
+.env.*
