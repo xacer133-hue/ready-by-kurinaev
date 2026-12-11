@@ -94,3 +94,28 @@ ready/
 Loader поднят до **0.20.1** (требование Sodium Extra).
 
 Установка в обычный клиент: скопировать `run/mods/*.jar` в `.minecraft/mods`.
+
+---
+
+## Локальный мост для ИИ (`tools/agent-bridge`)
+
+Сервис на Node без зависимостей: даёт удалённому агенту (Retool) читать, править,
+собирать и коммитить этот репозиторий. Работает на твоей машине, наружу торчит
+только через туннель.
+
+```powershell
+# окно 1 — сам мост, http://127.0.0.1:8787
+powershell -ExecutionPolicy Bypass -File tools/agent-bridge/start.ps1
+
+# окно 2 — публичный адрес для облака (нужен, только если агент не локальный)
+powershell -ExecutionPolicy Bypass -File tools/agent-bridge/tunnel.ps1
+```
+
+Токен генерируется при первом старте и лежит в `tools/agent-bridge/.state/token`
+(в git не попадает). Полное описание эндпоинтов, настройка Retool и MCP —
+в [`tools/agent-bridge/API.md`](tools/agent-bridge/API.md). OpenAPI-спека:
+`/openapi.json`.
+
+Из коробки: 16 MCP-инструментов, песочница по корню репозитория, атомарные
+записи с бэкапом в `.state/backups/`, `run_gradle compileJava` для проверки
+правок.

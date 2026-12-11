@@ -70,11 +70,14 @@ const WALK_SKIP_DIRS = new Set(['.git', '.state', 'node_modules', 'build', 'run'
 
 function assertWritable(relPath) {
   const parts = relPath.replace(/\\/g, '/').split('/').filter(Boolean);
+  if (parts.some((p) => p === '..')) throw bad('path may not contain ".."');
   const head = (parts[0] || '').toLowerCase();
   if (WRITE_DENY_DIRS.includes(head)) {
     throw forbidden(`writing inside "${parts[0]}/" is not allowed through the bridge`);
   }
-  if (parts.some((p) => p === '..')) throw bad('path may not contain ".."');
+  // .git and .state are protected wherever they appear, not only at the root
+  const guarded = parts.find((p) => p === '.git' || p === '.state');
+  if (guarded) throw forbidden(`writing inside "${guarded}/" is not allowed through the bridge`);
 }
 
 module.exports = { Sandbox, assertWritable, WALK_SKIP_DIRS };

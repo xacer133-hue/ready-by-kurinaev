@@ -1,0 +1,24 @@
+# Copy to config.json and edit. config.json is gitignored — never commit it.
+{
+  "//": "Root defaults to two levels above this folder, i.e. the repository root.",
+  "root": null,
+
+  "//host": "127.0.0.1 keeps the bridge off the LAN. Use 0.0.0.0 only if you know why.",
+  "host": "127.0.0.1",
+  "port": 8787,
+
+  "//token": "Leave null to auto-generate into .state/token on first start.",
+  "token": null,
+
+  "//allowExec": "true unlocks POST /exec and the run_command MCP tool (allowlisted binaries, no shell).",
+  "allowExec": false,
+
+  "//autoCommit": "true commits every successful write/edit/delete with a generated message.",
+  "autoCommit": false,
+
+  "//publicUrl": "Set this to the tunnel URL so /openapi.json advertises the right server address.",
+  "publicUrl": null,
+
+  "rateLimitPerMinute": 600,
+  "cors": true
+}
