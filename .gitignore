@@ -37,3 +37,6 @@ tools/agent-bridge/bin/
 *.token
 .env
 .env.*
+
+# ---- local agent workspace (never belongs in the repo) ----
+.workbuddy-ai/

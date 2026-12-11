@@ -6,16 +6,15 @@
 # Start the bridge first (start.ps1), then run this in a second window.
 # The URL changes every time the tunnel restarts — update the Retool resource.
 #
-# Providers:
-#   pinggy     ssh reverse tunnel over 443. Works on networks that block the
-#              Cloudflare tunnel ports. Free tier expires after 60 minutes.
-#   cloudflare cloudflared quick tunnel. Needs outbound TCP/UDP 7844, which many
-#              home ISPs and most corporate networks block.
+# Providers, in the order this network actually tolerates them:
+#   lhr         ssh reverse tunnel to localhost.run. Default. Survives here.
+#   pinggy      ssh reverse tunnel to pinggy.io. Resets on this network.
+#   cloudflare  cloudflared quick tunnel. Needs outbound 7844, blocked here.
 
 [CmdletBinding()]
 param(
     [int]$Port = 8787,
-    [ValidateSet('auto', 'pinggy', 'cloudflare')]
+    [ValidateSet('auto', 'lhr', 'pinggy', 'cloudflare')]
     [string]$Provider = 'auto'
 )
 
@@ -24,6 +23,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $stateDir = Join-Path $here '.state'
 $binDir = Join-Path $here 'bin'
 $log = Join-Path $stateDir 'tunnel.log'
+$errLog = Join-Path $stateDir 'tunnel.err.log'
 
 New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
@@ -40,9 +40,9 @@ if (-not $listening) {
 
 $ssh = Get-Command ssh -ErrorAction SilentlyContinue
 if ($Provider -eq 'auto') {
-    if ($ssh) { $Provider = 'pinggy' } else { $Provider = 'cloudflare' }
+    if ($ssh) { $Provider = 'lhr' } else { $Provider = 'cloudflare' }
 }
-if ($Provider -eq 'pinggy' -and -not $ssh) {
+if ($Provider -in @('lhr', 'pinggy') -and -not $ssh) {
     Write-Host '  ssh not found; falling back to cloudflared.' -ForegroundColor Yellow
     $Provider = 'cloudflare'
 }
@@ -55,49 +55,68 @@ Write-Host ("  forwarding  http://127.0.0.1:{0}" -f $Port)
 Write-Host ''
 
 if (Test-Path $log) { Remove-Item $log -Force }
+if (Test-Path $errLog) { Remove-Item $errLog -Force }
 
-$pattern = 'https://[a-z0-9.-]+\.(pinggy-free\.link|pinggy\.link|pinggy\.net|trycloudflare\.com)'
+$pattern = 'https://[a-z0-9.-]+\.(app\.lhr\.life|lhr\.life|lhrtunnel\.link|pinggy-free\.link|pinggy\.link|pinggy\.net|trycloudflare\.com)'
 
-if ($Provider -eq 'pinggy') {
-    # -T: no pseudo-terminal. pinggy still prints the banner, and without a pty
-    # ssh will not try to interpret keystrokes.
-    $args = @(
-        '-o', 'StrictHostKeyChecking=no',
-        '-o', 'UserKnownHostsFile=NUL',
-        '-o', 'ServerAliveInterval=30',
-        '-o', 'ServerAliveCountMax=3',
-        '-o', 'ExitOnForwardFailure=yes',
-        '-T',
-        '-p', '443',
-        "-R0:127.0.0.1:$Port",
-        'a.pinggy.io'
-    )
-    $proc = Start-Process -FilePath $ssh.Source -ArgumentList $args `
-        -RedirectStandardOutput $log -RedirectStandardError (Join-Path $stateDir 'tunnel.err.log') `
-        -PassThru -WindowStyle Hidden
-} else {
-    $exe = Join-Path $binDir 'cloudflared.exe'
-    if (-not (Test-Path $exe)) {
-        Write-Host '  downloading cloudflared (~54 MB, once)...' -ForegroundColor DarkGray
-        try {
-            Invoke-WebRequest -Uri 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile $exe -UseBasicParsing
-        } catch {
-            Write-Host ("  download failed: {0}" -f $_.Exception.Message) -ForegroundColor Red
-            Write-Host ("  drop cloudflared.exe at {0}" -f $exe) -ForegroundColor Yellow
-            exit 1
-        }
+switch ($Provider) {
+    'lhr' {
+        # RequestTTY is what makes localhost.run print the banner — without a
+        # pty it just sits there silently. stdin is not a terminal, so ssh
+        # warns about that and continues, which is fine.
+        $args = @(
+            '-o', 'StrictHostKeyChecking=no',
+            '-o', 'UserKnownHostsFile=NUL',
+            '-o', 'RequestTTY=yes',
+            '-o', 'ServerAliveInterval=15',
+            '-o', 'ServerAliveCountMax=4',
+            '-o', 'ExitOnForwardFailure=yes',
+            '-R', "80:127.0.0.1:$Port",
+            'nokey@localhost.run'
+        )
+        $proc = Start-Process -FilePath $ssh.Source -ArgumentList $args `
+            -RedirectStandardOutput $log -RedirectStandardError $errLog `
+            -PassThru -WindowStyle Hidden
     }
-    $proc = Start-Process -FilePath $exe `
-        -ArgumentList @('tunnel', '--url', "http://127.0.0.1:$Port", '--no-autoupdate') `
-        -RedirectStandardOutput $log -RedirectStandardError (Join-Path $stateDir 'tunnel.err.log') `
-        -PassThru -WindowStyle Hidden
+    'pinggy' {
+        $args = @(
+            '-o', 'StrictHostKeyChecking=no',
+            '-o', 'UserKnownHostsFile=NUL',
+            '-o', 'ServerAliveInterval=20',
+            '-o', 'ServerAliveCountMax=3',
+            '-o', 'ExitOnForwardFailure=yes',
+            '-T', '-p', '443',
+            "-R0:127.0.0.1:$Port",
+            'a.pinggy.io'
+        )
+        $proc = Start-Process -FilePath $ssh.Source -ArgumentList $args `
+            -RedirectStandardOutput $log -RedirectStandardError $errLog `
+            -PassThru -WindowStyle Hidden
+    }
+    default {
+        $exe = Join-Path $binDir 'cloudflared.exe'
+        if (-not (Test-Path $exe)) {
+            Write-Host '  downloading cloudflared (~54 MB, once)...' -ForegroundColor DarkGray
+            try {
+                Invoke-WebRequest -Uri 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile $exe -UseBasicParsing
+            } catch {
+                Write-Host ("  download failed: {0}" -f $_.Exception.Message) -ForegroundColor Red
+                Write-Host ("  drop cloudflared.exe at {0}" -f $exe) -ForegroundColor Yellow
+                exit 1
+            }
+        }
+        $proc = Start-Process -FilePath $exe `
+            -ArgumentList @('tunnel', '--url', "http://127.0.0.1:$Port", '--no-autoupdate') `
+            -RedirectStandardOutput $log -RedirectStandardError $errLog `
+            -PassThru -WindowStyle Hidden
+    }
 }
 
 $publicUrl = $null
 $deadline = (Get-Date).AddSeconds(60)
 while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 700
-    foreach ($file in @($log, (Join-Path $stateDir 'tunnel.err.log'))) {
+    foreach ($file in @($log, $errLog)) {
         if (-not (Test-Path $file)) { continue }
         $text = Get-Content $file -Raw -ErrorAction SilentlyContinue
         if ($text -and ($text -match $pattern)) {
@@ -111,18 +130,16 @@ while ((Get-Date) -lt $deadline) {
 
 if (-not $publicUrl) {
     Write-Host '  could not read a tunnel URL.' -ForegroundColor Red
-    foreach ($file in @($log, (Join-Path $stateDir 'tunnel.err.log'))) {
+    foreach ($file in @($log, $errLog)) {
         if (Test-Path $file) {
             Write-Host ("  --- {0} ---" -f (Split-Path -Leaf $file)) -ForegroundColor DarkGray
             Get-Content $file -Tail 20 | ForEach-Object { Write-Host ("  {0}" -f $_) -ForegroundColor DarkGray }
         }
     }
     if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
-    if ($Provider -eq 'cloudflare') {
-        Write-Host ''
-        Write-Host '  Error 1033 / port 7844 usually means the network blocks the' -ForegroundColor Yellow
-        Write-Host '  Cloudflare tunnel ports. Retry with:  tunnel.ps1 -Provider pinggy' -ForegroundColor Yellow
-    }
+    Write-Host ''
+    Write-Host '  If the connection was reset immediately, this network is killing' -ForegroundColor Yellow
+    Write-Host '  that provider. Try another:  tunnel.ps1 -Provider lhr|pinggy|cloudflare' -ForegroundColor Yellow
     exit 1
 }
 
@@ -142,12 +159,10 @@ Write-Host ''
 Write-Host '  MCP endpoint for an AI agent' -ForegroundColor Green
 Write-Host ("  {0}/mcp" -f $publicUrl)
 Write-Host ''
-if ($Provider -eq 'pinggy') {
-    Write-Host '  free pinggy tunnel expires after 60 minutes. For a permanent' -ForegroundColor DarkGray
-    Write-Host '  address use ngrok with a reserved domain, or a Cloudflare named' -ForegroundColor DarkGray
-    Write-Host '  tunnel on a network that allows port 7844.' -ForegroundColor DarkGray
-    Write-Host ''
-}
+Write-Host '  Free tunnels rotate their address and drop the connection now and' -ForegroundColor DarkGray
+Write-Host '  then. For a permanent one: ngrok with a reserved domain, or a' -ForegroundColor DarkGray
+Write-Host '  Cloudflare named tunnel on a network that allows port 7844.' -ForegroundColor DarkGray
+Write-Host ''
 Write-Host '  Ctrl+C to close the tunnel.' -ForegroundColor DarkGray
 
 try {

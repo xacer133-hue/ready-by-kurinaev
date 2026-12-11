@@ -30,16 +30,18 @@ powershell -ExecutionPolicy Bypass -File tools/agent-bridge/start.ps1
 powershell -ExecutionPolicy Bypass -File tools/agent-bridge/tunnel.ps1
 ```
 
-The tunnel prints an `https://….pinggy-free.link` address and the token. That
+The tunnel prints an `https://….app.lhr.life` address and the token. That
 address dies when the window closes; a fresh one is issued next time.
 
-`tunnel.ps1` uses an SSH reverse tunnel over port 443, because Cloudflare's
-quick tunnel needs outbound 7844 and that port is blocked on many networks —
-`cloudflared` there fails with error 1033. Force the other one with
-`-Provider cloudflare` if your network allows it.
+`tunnel.ps1` defaults to a localhost.run SSH reverse tunnel. Two other providers
+exist and both are worse on this network:
 
-The free pinggy tunnel expires after 60 minutes. For something permanent use
-ngrok with a reserved domain, or a Cloudflare named tunnel.
+- `-Provider pinggy` — also SSH, but the connection is reset a few seconds in.
+- `-Provider cloudflare` — needs outbound 7844, which is blocked here; fails
+  with Cloudflare error 1033.
+
+All three rotate the address on restart. For something permanent use ngrok with
+a reserved domain.
 
 ---
 
