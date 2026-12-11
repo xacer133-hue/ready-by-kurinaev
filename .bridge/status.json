@@ -1,8 +1,8 @@
 {
-    "ts":  "2026-12-11T14:50:31.0984710+03:00",
-    "head":  "419a4467516cb4cb2bc8d6d0a5436ad0799e6db4",
-    "headShort":  "419a446",
-    "task":  "help",
+    "ts":  "2026-12-11T14:51:43.9625080+03:00",
+    "head":  "00f435e1f05ccfd07e8f48a173a961cadf1e0836",
+    "headShort":  "00f435e",
+    "task":  "compileJava",
     "ok":  true,
     "exitCode":  0,
     "durationS":  3,
@@ -10,5 +10,5 @@
     "errors":  [
 
                ],
-    "outputTail":  "\n\u003e Configure project :\nFabric Loom: 1.18.4\n\n\u003e Task :help\n\nWelcome to Gradle 9.8.0.\n\nTo run a build, run gradlew \u003ctask\u003e ...\n\nTo see a list of available tasks, run gradlew tasks\n\nTo see more detail about a task, run gradlew help --task \u003ctask\u003e\n\nTo see a list of command-line options, run gradlew --help\n\nFor more detail on using Gradle, see https://docs.gradle.org/9.8.0/userguide/command_line_interface.html\n\nFor troubleshooting, visit https://help.gradle.org\n\n[Incubating] Problems report is available at: file:///C:/Users/Westu/Desktop/ready-by-kurinaev-yougame-src/build/reports/problems/problems-report.html\n\nDeprecated Gradle features were used in this build, making it incompatible with Gradle 10.\n\nYou can use \u0027--warning-mode all\u0027 to show the individual deprecation warnings and determine if they come from your own scripts or plugins.\n\nFor more on this, please refer to https://docs.gradle.org/9.8.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.\n\nBUILD SUCCESSFUL in 2s\n1 actionable task: 1 executed\nConsider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.0/userguide/configuration_cache_enabling.html"
+    "outputTail":  "\n\u003e Configure project :\nFabric Loom: 1.18.4\n\n\u003e Task :compileJava UP-TO-DATE\n\n[Incubating] Problems report is available at: file:///C:/Users/Westu/Desktop/ready-by-kurinaev-yougame-src/build/reports/problems/problems-report.html\n\nDeprecated Gradle features were used in this build, making it incompatible with Gradle 10.\n\nYou can use \u0027--warning-mode all\u0027 to show the individual deprecation warnings and determine if they come from your own scripts or plugins.\n\nFor more on this, please refer to https://docs.gradle.org/9.8.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.\n\nBUILD SUCCESSFUL in 2s\n1 actionable task: 1 up-to-date\nConsider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.0/userguide/configuration_cache_enabling.html"
 }
