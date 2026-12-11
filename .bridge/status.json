@@ -1,7 +1,7 @@
 {
-    "ts":  "2026-12-11T14:50:03.0571379+03:00",
-    "head":  "3f3d9e1ae7102b2b94c48894feea05d066fa369c",
-    "headShort":  "3f3d9e1",
+    "ts":  "2026-12-11T14:50:16.9470818+03:00",
+    "head":  "4c8300a9bcd97f3bad0574bd00c6344b0d21d1d7",
+    "headShort":  "4c8300a",
     "task":  "help",
     "ok":  false,
     "exitCode":  1,
@@ -10,5 +10,5 @@
     "errors":  [
 
                ],
-    "outputTail":  "Starting a Gradle Daemon, 1 busy and 1 incompatible and 1 stopped Daemons could not be reused, use --status for details\ngradlew.bat : \nC:\\Users\\Westu\\Desktop\\ready-by-kurinaev-yougame-src\\tools\\agent-bridge\\sync.ps1:169 знак:9\n+         \u0026 (Join-Path $root \u0027gradlew.bat\u0027) $Task \u0027--console=plain\u0027 \u003e $ ...\n+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : NotSpecified: (:String) [], RemoteException\n    + FullyQualifiedErrorId : NativeCommandError\n \nFAILURE: Build failed with an exception.\n\n* What went wrong:\nGradle requires JVM 17 or later to run. Your build is currently configured to use JVM 11.\n\n* Try:\n\u003e Run with --stacktrace option to get the stack trace.\n\u003e Run with --info or --debug option to get more log output.\n\u003e Run with --scan to get full insights from a Build Scan (powered by Develocity).\n\u003e Get more help at https://help.gradle.org."
+    "outputTail":  "Starting a Gradle Daemon, 1 busy and 1 incompatible and 1 stopped Daemons could not be reused, use --status for details\ngradlew.bat : \nC:\\Users\\Westu\\Desktop\\ready-by-kurinaev-yougame-src\\tools\\agent-bridge\\sync.ps1:180 знак:9\n+         \u0026 (Join-Path $root \u0027gradlew.bat\u0027) $Task \u0027--console=plain\u0027 \u003e $ ...\n+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : NotSpecified: (:String) [], RemoteException\n    + FullyQualifiedErrorId : NativeCommandError\n \nFAILURE: Build failed with an exception.\n\n* What went wrong:\nGradle requires JVM 17 or later to run. Your build is currently configured to use JVM 11.\n\n* Try:\n\u003e Run with --stacktrace option to get the stack trace.\n\u003e Run with --info or --debug option to get more log output.\n\u003e Run with --scan to get full insights from a Build Scan (powered by Develocity).\n\u003e Get more help at https://help.gradle.org."
 }
