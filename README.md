@@ -119,3 +119,15 @@ powershell -ExecutionPolicy Bypass -File tools/agent-bridge/tunnel.ps1
 Из коробки: 16 MCP-инструментов, песочница по корню репозитория, атомарные
 записи с бэкапом в `.state/backups/`, `run_gradle compileJava` для проверки
 правок.
+
+Если бесплатные туннели рвутся (а они рвутся), есть второй путь — GitHub как
+транспорт, без единого открытого порта:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/agent-bridge/sync.ps1
+```
+
+Скрипт раз в 10 секунд тянет репозиторий, собирает `compileJava` когда меняется
+`HEAD` и коммитит результат в `.bridge/status.json`. Агент работает через
+GitHub API и читает статус сборки оттуда. Медленнее живого HTTP, зато работает
+на любой сети, где открывается github.com.

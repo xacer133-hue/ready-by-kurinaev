@@ -32,8 +32,8 @@ $root = (Resolve-Path (Join-Path $here '..\..')).Path
 Set-Location $root
 
 # --- locate git -------------------------------------------------------------
-function Resolve-Git {
-    $cmd = Get-Command git -ErrorAction SilentlyContinue
+function Resolve-GitExe {
+    $cmd = Get-Command git.exe -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     $candidates = @(
         'C:\Program Files\Git\cmd\git.exe',
@@ -49,22 +49,77 @@ function Resolve-Git {
     return $null
 }
 
-$gitExe = Resolve-Git
+$gitExe = Resolve-GitExe
 if (-not $gitExe) {
     Write-Host '  git not found.' -ForegroundColor Red
     exit 1
 }
-$env:PATH = (Split-Path -Parent $gitExe) + ';' + $env:PATH
 
-function Git {
+# Named Invoke-Git, not Git: PowerShell resolves a function before an
+# executable, so a function called Git would shadow git.exe and recurse.
+function Invoke-Git {
     param([string[]]$GitArgs)
-    $out = & git @GitArgs 2>&1
-    return @{ Code = $LASTEXITCODE; Text = ($out | Out-String).Trim() }
+    $out = & $gitExe @GitArgs 2>&1
+    $text = ($out | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
+    }) -join "`n"
+    return @{ Code = $LASTEXITCODE; Text = $text.Trim() }
 }
 
+# --- locate a JDK new enough for Gradle -------------------------------------
+# The machine default here is Java 11; Gradle 9 refuses to start on it. Test
+# each candidate by asking it, rather than trusting the folder name — JAVA_HOME
+# is already set to the wrong one.
+function Get-JavaMajor($javaDir) {
+    $exe = Join-Path $javaDir 'bin\java.exe'
+    if (-not (Test-Path $exe)) { return 0 }
+    $out = & $exe '-version' 2>&1
+    $text = ($out | ForEach-Object { "$_" }) -join ' '
+    $m = [regex]::Match($text, 'version "(\d+)')
+    if ($m.Success) { return [int]$m.Groups[1].Value }
+    return 0
+}
+
+function Resolve-JavaHome {
+    $candidates = @()
+    if ($env:JAVA_HOME) { $candidates += $env:JAVA_HOME }
+    $bases = @(
+        'C:\Program Files\Java',
+        'C:\Program Files\Eclipse Adoptium',
+        'C:\Program Files\Microsoft',
+        'C:\Program Files\Amazon Corretto',
+        (Join-Path $env:LOCALAPPDATA 'Programs\Eclipse Adoptium')
+    )
+    foreach ($base in $bases) {
+        if (-not (Test-Path $base)) { continue }
+        Get-ChildItem $base -Directory -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            ForEach-Object { $candidates += $_.FullName }
+    }
+    foreach ($c in $candidates) {
+        if ((Get-JavaMajor $c) -ge 17) { return $c }
+    }
+    return $null
+}
+
+$javaHome = Resolve-JavaHome
+if ($javaHome) {
+    $env:JAVA_HOME = $javaHome
+    $env:PATH = (Join-Path $javaHome 'bin') + ';' + $env:PATH
+}
+
+# --- state ------------------------------------------------------------------
 $statusDir = Join-Path $root '.bridge'
 $statusFile = Join-Path $statusDir 'status.json'
+$gradleLog = Join-Path $statusDir 'gradle.log'
 New-Item -ItemType Directory -Force -Path $statusDir | Out-Null
+
+function Write-StatusFile($object) {
+    $json = $object | ConvertTo-Json -Depth 6
+    # WriteAllText with a BOM-less encoder: Set-Content -Encoding utf8 in this
+    # shell prepends a BOM, and a BOM breaks every JSON parser downstream.
+    [System.IO.File]::WriteAllText($statusFile, $json, (New-Object System.Text.UTF8Encoding($false)))
+}
 
 Write-Host ''
 Write-Host '  ready / sync' -ForegroundColor Cyan
@@ -72,6 +127,7 @@ Write-Host ('  ' + ('-' * 52))
 Write-Host ("  root      {0}" -f $root)
 Write-Host ("  branch    {0}" -f $Branch)
 Write-Host ("  task      {0}" -f $Task)
+Write-Host ("  java      {0}" -f $(if ($javaHome) { $javaHome } else { 'JAVA_HOME not found, using PATH' }))
 Write-Host ("  interval  {0}s" -f $Interval)
 Write-Host ''
 
@@ -83,48 +139,54 @@ while ($true) {
     $stamp = (Get-Date).ToString('HH:mm:ss')
 
     # --- 1. sync -----------------------------------------------------------
-    $null = Git @('fetch', 'origin', '--quiet')
-    $local = (Git @('rev-parse', 'HEAD')).Text
-    $remote = (Git @('rev-parse', "origin/$Branch")).Text
-    $pulled = $false
+    $null = Invoke-Git @('fetch', 'origin', '--quiet')
+    $local = (Invoke-Git @('rev-parse', 'HEAD')).Text
+    $remote = (Invoke-Git @('rev-parse', "origin/$Branch")).Text
 
-    if ($local -ne $remote -and $remote) {
+    if ($local -ne $remote -and $remote -match '^[0-9a-f]{40}$') {
         # the status file is ours to overwrite, so drop it before rebasing
-        if (Test-Path $statusFile) { $null = Git @('checkout', '--', '.bridge/status.json') }
-        $r = Git @('pull', '--rebase', '--autostash', 'origin', $Branch)
+        if (Test-Path $statusFile) { $null = Invoke-Git @('checkout', '--', '.bridge/status.json') }
+        $r = Invoke-Git @('pull', '--rebase', '--autostash', 'origin', $Branch)
         if ($r.Code -eq 0) {
-            $pulled = $true
-            Write-Host ("[{0}] pulled  {1}" -f $stamp, (Git @('log', '-1', '--pretty=%h %s')).Text) -ForegroundColor Green
+            Write-Host ("[{0}] pulled  {1}" -f $stamp, (Invoke-Git @('log', '-1', '--pretty=%h %s')).Text) -ForegroundColor Green
         } else {
-            Write-Host ("[{0}] pull failed, leaving the tree alone:" -f $stamp) -ForegroundColor Red
-            Write-Host ("         {0}" -f ($r.Text -split "`n" | Select-Object -First 4 -join ' | ')) -ForegroundColor DarkGray
+            Write-Host ("[{0}] pull failed, leaving the tree alone" -f $stamp) -ForegroundColor Red
+            Write-Host ("         {0}" -f (($r.Text -split "`n" | Select-Object -First 3) -join ' | ')) -ForegroundColor DarkGray
             if ($Once) { break }
             Start-Sleep -Seconds $Interval
             continue
         }
     }
 
-    $head = (Git @('rev-parse', 'HEAD')).Text
-    $rebuild = Join-Path $statusDir 'rebuild'
-    $forced = Test-Path $rebuild
-    if ($forced) { Remove-Item $rebuild -Force }
+    $head = (Invoke-Git @('rev-parse', 'HEAD')).Text
+    if ($head -notmatch '^[0-9a-f]{40}$') {
+        Write-Host ("[{0}] cannot read HEAD, stopping" -f $stamp) -ForegroundColor Red
+        break
+    }
+
+    $rebuildMarker = Join-Path $statusDir 'rebuild'
+    $forced = Test-Path $rebuildMarker
+    if ($forced) { Remove-Item $rebuildMarker -Force }
 
     # --- 2. build ----------------------------------------------------------
     if ($head -ne $lastHead -or $forced) {
         $lastHead = $head
-        $short = $head.Substring(0, [Math]::Min(7, $head.Length))
-        Write-Host ("[{0}] build   {1} {2}..." -f $stamp, $short, $Task) -ForegroundColor DarkGray
+        $short = $head.Substring(0, 7)
+        Write-Host ("[{0}] build   {1} {2}" -f $stamp, $short, $Task) -ForegroundColor DarkGray
 
         $started = Get-Date
-        $out = & (Join-Path $root 'gradlew.bat') $Task '--console=plain' 2>&1
+        # Straight to a file: 2>&1 in this shell turns every stderr line into an
+        # ErrorRecord and the tail fills with "System.Management.Automation...".
+        & (Join-Path $root 'gradlew.bat') $Task '--console=plain' > $gradleLog 2>&1
         $code = $LASTEXITCODE
         $duration = [int]((Get-Date) - $started).TotalSeconds
 
-        $lines = @($out | ForEach-Object { "$_" })
+        $lines = @()
+        if (Test-Path $gradleLog) { $lines = @(Get-Content $gradleLog) }
         $tail = ($lines | Select-Object -Last 60) -join "`n"
-        $errors = @($lines | Where-Object { $_ -match '^.*error: ' } | Select-Object -First 30)
+        $errors = @($lines | Where-Object { $_ -match 'error:' } | Select-Object -First 30)
 
-        $status = [ordered]@{
+        Write-StatusFile ([ordered]@{
             ts         = (Get-Date).ToString('o')
             head       = $head
             headShort  = $short
@@ -135,25 +197,26 @@ while ($true) {
             errorCount = $errors.Count
             errors     = $errors
             outputTail = $tail
-        }
-        $status | ConvertTo-Json -Depth 5 | Set-Content -Path $statusFile -Encoding utf8
+        })
 
         if ($code -eq 0) {
             Write-Host ("[{0}] ok      {1} in {2}s" -f $stamp, $short, $duration) -ForegroundColor Green
         } else {
-            Write-Host ("[{0}] FAILED  {1} errors in {2}s" -f $stamp, $errors.Count, $duration) -ForegroundColor Red
+            Write-Host ("[{0}] FAILED  {1} error lines in {2}s" -f $stamp, $errors.Count, $duration) -ForegroundColor Red
             foreach ($e in ($errors | Select-Object -First 6)) { Write-Host ("         {0}" -f $e) -ForegroundColor DarkGray }
+            if ($errors.Count -eq 0) {
+                foreach ($e in ($lines | Select-Object -Last 4)) { Write-Host ("         {0}" -f $e) -ForegroundColor DarkGray }
+            }
         }
 
         # --- 3. publish ----------------------------------------------------
-        $null = Git @('add', '--', '.bridge/status.json')
-        $null = Git @('commit', '-m', ("bridge: {0} {1} on {2}" -f $Task, $(if ($code -eq 0) { 'passed' } else { 'failed' }), $short), '--quiet')
+        $null = Invoke-Git @('add', '--', '.bridge/status.json')
+        $null = Invoke-Git @('commit', '-m', ("bridge: {0} {1} on {2}" -f $Task, $(if ($code -eq 0) { 'passed' } else { 'failed' }), $short), '--quiet')
         if ($LASTEXITCODE -eq 0) {
-            $push = Git @('push', 'origin', "HEAD:$Branch")
+            $push = Invoke-Git @('push', 'origin', "HEAD:$Branch")
             if ($push.Code -ne 0) {
-                # somebody moved the branch under us; rebase once and retry
-                $null = Git @('pull', '--rebase', '--autostash', 'origin', $Branch)
-                $push = Git @('push', 'origin', "HEAD:$Branch")
+                $null = Invoke-Git @('pull', '--rebase', '--autostash', 'origin', $Branch)
+                $push = Invoke-Git @('push', 'origin', "HEAD:$Branch")
             }
             if ($push.Code -eq 0) {
                 Write-Host ("[{0}] pushed  status.json" -f $stamp) -ForegroundColor DarkGray

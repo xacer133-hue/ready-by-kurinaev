@@ -175,6 +175,56 @@ A useful first prompt for the agent:
 
 ---
 
+## When no tunnel survives — GitHub as the transport
+
+Free tunnel providers cut the SSH session within minutes on some networks.
+Cloudflare needs outbound 7844 and fails with error 1033; pinggy, serveo and
+localhost.run all reset the connection under load. When that happens, stop
+trying to be reachable and let GitHub carry the traffic.
+
+```powershell
+# one window, leave it running
+powershell -ExecutionPolicy Bypass -File tools/agent-bridge/sync.ps1
+```
+
+`sync.ps1` polls the repository every 10 seconds:
+
+1. `git fetch`; if the remote moved, `git pull --rebase`
+2. if `HEAD` changed, run `gradlew compileJava`
+3. write `.bridge/status.json`, commit it, push
+
+The agent then works entirely through the GitHub API — Retool has that
+connector built in — and never needs a port on this machine:
+
+| the agent does | with |
+|---|---|
+| list and read files | `GET /repos/:owner/:repo/contents/:path` |
+| write a file | `PUT /repos/:owner/:repo/contents/:path` (creates a commit) |
+| check that it compiles | `GET /repos/:owner/:repo/contents/.bridge/status.json` |
+| force a rebuild | write `.bridge/rebuild` |
+
+`.bridge/status.json` looks like this:
+
+```json
+{
+  "ts": "2026-12-11T11:45:12.0000000+03:00",
+  "head": "3f3d9e1…",
+  "task": "compileJava",
+  "ok": false,
+  "exitCode": 1,
+  "durationS": 42,
+  "errorCount": 3,
+  "errors": ["…/Thing.java:41: error: cannot find symbol"],
+  "outputTail": "…last 60 lines of gradle output…"
+}
+```
+
+Slower than a live HTTP call — one round trip per build — but it works on any
+network that can reach github.com, and it needs no open port, no token in a URL
+and no third-party tunnel.
+
+---
+
 ## Safety
 
 - Token required on everything except `/` and `/health`.

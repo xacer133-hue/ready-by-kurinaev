@@ -32,6 +32,8 @@ desktop.ini
 tools/agent-bridge/.state/
 tools/agent-bridge/config.json
 tools/agent-bridge/bin/
+.bridge/gradle.log
+.bridge/rebuild
 
 # ---- secrets ----
 *.token
