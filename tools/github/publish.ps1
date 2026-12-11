@@ -34,12 +34,67 @@ function Fail($msg) {
     exit 1
 }
 
+# --- locate git -------------------------------------------------------------
+# This script often runs from a shell that does not have Git for Windows on
+# PATH, so look in the usual places before giving up.
+function Resolve-Git {
+    $cmd = Get-Command git -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+
+    $candidates = @(
+        'C:\Program Files\Git\cmd\git.exe',
+        'C:\Program Files (x86)\Git\cmd\git.exe',
+        (Join-Path $env:LOCALAPPDATA 'Programs\Git\cmd\git.exe'),
+        (Join-Path $env:USERPROFILE '.workbuddy-ai\binaries\PortableGit\versions\1.3.0\cmd\git.exe')
+    )
+
+    $portableRoot = Join-Path $env:USERPROFILE '.workbuddy-ai\binaries\PortableGit\versions'
+    if (Test-Path $portableRoot) {
+        Get-ChildItem $portableRoot -Directory -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            ForEach-Object { $candidates += (Join-Path $_.FullName 'cmd\git.exe') }
+    }
+
+    foreach ($c in $candidates) {
+        if (Test-Path $c) { return $c }
+    }
+    return $null
+}
+
+$gitExe = Resolve-Git
+if (-not $gitExe) {
+    Fail 'git not found. Install Git for Windows, or pass -Git "C:\path\to\git.exe".'
+}
+$env:PATH = (Split-Path -Parent $gitExe) + ';' + $env:PATH
+Write-Host ("  git       {0}" -f $gitExe)
+
 function ApiHeaders {
     @{
         Authorization          = "Bearer $Token"
         Accept                 = 'application/vnd.github+json'
         'X-GitHub-Api-Version' = '2022-11-28'
         'User-Agent'           = 'ready-agent-bridge'
+    }
+}
+
+# Windows PowerShell serialises string bodies as Latin-1, which turns an em dash
+# into invalid UTF-8 and gets the whole request rejected with a bare 400.
+# Handing Invoke-RestMethod a byte array avoids the guesswork.
+function JsonBody($obj) {
+    $text = $obj | ConvertTo-Json -Depth 6
+    return [System.Text.Encoding]::UTF8.GetBytes($text)
+}
+
+function ApiErrorBody($err) {
+    try {
+        $resp = $err.Exception.Response
+        if (-not $resp) { return $err.Exception.Message }
+        $stream = $resp.GetResponseStream()
+        if (-not $stream) { return $err.Exception.Message }
+        $reader = New-Object System.IO.StreamReader($stream)
+        return $reader.ReadToEnd()
+    } catch {
+        return $err.Exception.Message
     }
 }
 
@@ -99,13 +154,17 @@ if ($exists) {
         has_issues  = $true
         has_wiki    = $false
         auto_init   = $false
-    } | ConvertTo-Json
+    }
 
     try {
-        $created = Invoke-RestMethod -Uri 'https://api.github.com/user/repos' -Headers (ApiHeaders) -Method Post -Body $payload -ContentType 'application/json'
+        $created = Invoke-RestMethod -Uri 'https://api.github.com/user/repos' -Headers (ApiHeaders) -Method Post -Body (JsonBody $payload) -ContentType 'application/json; charset=utf-8'
         Write-Host ("  created   {0}" -f $created.html_url) -ForegroundColor Green
     } catch {
-        Fail ("could not create the repository: {0}" -f $_.Exception.Message)
+        $detail = ApiErrorBody $_
+        Write-Host ''
+        Write-Host '  GitHub rejected the request:' -ForegroundColor Red
+        Write-Host ("  {0}" -f $detail) -ForegroundColor DarkGray
+        Fail 'could not create the repository.'
     }
 }
 
