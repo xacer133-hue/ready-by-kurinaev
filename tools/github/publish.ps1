@@ -20,7 +20,7 @@ param(
     [switch]$Force
 )
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -171,8 +171,12 @@ if ($exists) {
 $remoteUrl = "https://github.com/$Owner/$Repo.git"
 
 # --- remote -----------------------------------------------------------------
-& git remote remove origin 2>$null | Out-Null
+$remotes = @(& git remote)
+if ($remotes -contains 'origin') {
+    & git remote remove origin | Out-Null
+}
 & git remote add origin $remoteUrl
+if ($LASTEXITCODE -ne 0) { Fail 'could not add the origin remote.' }
 Write-Host ("  remote    {0}" -f $remoteUrl)
 
 # --- push -------------------------------------------------------------------
@@ -196,8 +200,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # --- link the local branch to origin ---------------------------------------
-& git fetch origin --quiet 2>$null
-& git branch --set-upstream-to="origin/$branch" $branch 2>$null | Out-Null
+& git fetch origin --quiet | Out-Null
+& git branch --set-upstream-to="origin/$branch" $branch | Out-Null
 
 # --- remember the credential so later pushes just work ----------------------
 $credInput = "protocol=https`nhost=github.com`nusername=x-access-token`npassword=$Token`n`n"
