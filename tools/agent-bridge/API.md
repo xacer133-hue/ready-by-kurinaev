@@ -4,6 +4,8 @@ Local HTTP service that lets a remote AI (Retool) read, edit, build and commit
 this repository. It runs on your machine; nothing leaves it except what the
 tunnel forwards.
 
+Repository: <https://github.com/xacer133-hue/ready-by-kurinaev>
+
 ```
 base URL    http://127.0.0.1:8787
 auth        Authorization: Bearer <token>
@@ -28,8 +30,16 @@ powershell -ExecutionPolicy Bypass -File tools/agent-bridge/start.ps1
 powershell -ExecutionPolicy Bypass -File tools/agent-bridge/tunnel.ps1
 ```
 
-The tunnel prints a `https://….trycloudflare.com` address and the token. That
+The tunnel prints an `https://….pinggy-free.link` address and the token. That
 address dies when the window closes; a fresh one is issued next time.
+
+`tunnel.ps1` uses an SSH reverse tunnel over port 443, because Cloudflare's
+quick tunnel needs outbound 7844 and that port is blocked on many networks —
+`cloudflared` there fails with error 1033. Force the other one with
+`-Provider cloudflare` if your network allows it.
+
+The free pinggy tunnel expires after 60 minutes. For something permanent use
+ngrok with a reserved domain, or a Cloudflare named tunnel.
 
 ---
 
